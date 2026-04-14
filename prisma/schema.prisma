@@ -1,0 +1,97 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  CLIENT
+}
+
+enum OrderStatus {
+  DRAFT
+  VALIDATED
+  OMPIC_STARTED
+  STATUTES_DONE
+  FINAL_REGISTRATION
+  WEBSITE_DEVELOPMENT
+}
+
+enum SiteType {
+  SHOWCASE
+  ECOMMERCE
+}
+
+enum PaymentMethod {
+  BANK_TRANSFER
+  CMI
+}
+
+enum DocumentType {
+  CIN_FRONT
+  CIN_BACK
+  ADDRESS_PROOF
+  TRANSFER_PROOF
+  FINAL_RC
+  FINAL_STATUTES
+  FINAL_WEBSITE_PACKAGE
+  OTHER
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(CLIENT)
+  city         String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  orders       Order[]
+}
+
+model Order {
+  id            String         @id @default(cuid())
+  companyName   String?
+  activity      String?
+  city          String?
+  legalForm     String?
+  partnerCount  Int?
+  capital       String?
+  websiteType   SiteType?
+  websiteNeeds  String[]       @default([])
+  logoNeed      String?
+  paymentMethod PaymentMethod?
+  status        OrderStatus    @default(DRAFT)
+  isDraft       Boolean        @default(true)
+  ownerId       String
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  owner         User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  documents     FileAsset[]
+}
+
+model FileAsset {
+  id            String       @id @default(cuid())
+  orderId        String
+  uploadedById   String
+  type           DocumentType @default(OTHER)
+  originalName   String
+  mimeType       String
+  size           Int
+  storagePath    String
+  iv             String
+  authTag        String
+  isFinalDeliverable Boolean  @default(false)
+  createdAt      DateTime     @default(now())
+
+  order          Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, type])
+}
